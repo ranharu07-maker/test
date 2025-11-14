@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Friend Code @nekotti0227</title>
+<meta name="theme-color" content="#000000">
+<link rel="manifest" id="manifest-placeholder">
+
+<script>
+const iconURL = "https://pbs.twimg.com/media/G5qgffxacAA6im2?format=jpg&name=900x900";
+const manifest = {
+  "name": "FriendCodeList",
+  "short_name": "FriendCodeList",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    { "src": iconURL, "sizes": "192x192", "type": "image/jpeg", "purpose": "any maskable" },
+    { "src": iconURL, "sizes": "512x512", "type": "image/jpeg", "purpose": "any maskable" }
+  ]
+};
+const blob = new Blob([JSON.stringify(manifest)], {type: "application/json"});
+document.getElementById("manifest-placeholder").href = URL.createObjectURL(blob);
+
+if ('serviceWorker' in navigator) {
+  const swCode = `
+    const CACHE_NAME = "friend-code-cache-v1";
+    const urlsToCache = ["./"];
+    self.addEventListener("install", e => {
+      e.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(urlsToCache)));
+    });
+    self.addEventListener("fetch", e => {
+      e.respondWith(caches.match(e.request).then(res => res || fetch(e.request)));
+    });
+  `;
+  window.addEventListener('load', () => {
+    const swBlob = new Blob([swCode], {type: 'text/javascript'});
+    navigator.serviceWorker.register(URL.createObjectURL(swBlob));
+  });
+}
+</script>
+
+<style>
+body {
+  margin: 0;
+  font-family: monospace;
+  background: url("https://pbs.twimg.com/media/G5pMarPacAA5ag6?format=jpg&name=large") no-repeat center center/cover;
+  overflow: hidden;
+}
+body::before {
+  content: "";
+  position: fixed;
+  top:0; left:0; right:0; bottom:0;
+  background: inherit;
+  filter: blur(var(--blur, 2.8px)) brightness(0.7);
+  z-index: -1;
+}
+body { --blur: 2.8px; }
+
+.loading-container { position: absolute; top:50%; left:50%; transform: translate(-50%, -50%); width: 90%; max-width: 480px; text-align:center; color:#fff; text-shadow:0 0 10px rgba(255,255,255,0.8);}
+.loading-container h1 { margin:0; font-size:2rem;}
+.subtitle { margin-bottom:20px; font-size:1rem; color:#ddd; }
+.status { font-size:1.2rem; margin:10px 0 20px; animation: glowText 2s infinite alternate; }
+@keyframes glowText { from { text-shadow:0 0 5px #fff, 0 0 10px #aaa; } to { text-shadow:0 0 15px #fff,0 0 30px #ccc; } }
+
+.progress-bar { width:100%; height:16px; background: rgba(255,255,255,0.2); border-radius:8px; overflow:hidden; margin:0 auto 15px; }
+.progress { height:100%; width:0%; background: linear-gradient(90deg,#fff,#eee,#fff); animation: shine 2s linear infinite; transition: width 0.2s linear; background-size:200px 100%; }
+@keyframes shine { 0%{background-position:-200px 0;} 100%{background-position:200px 0;} }
+
+.code-container { display:none; color:#fff; font-family: monospace; padding:10px; box-sizing:border-box; width:100%; height:100vh; overflow-y:auto; background:rgba(0,0,0,0.4);}
+.code-container h2 { text-align:center; margin-top:0; }
+
+#settings-btn, .setting-btn, .setting-btn-modal { background: rgba(255,255,255,0.15); color:#fff; border:none; border-radius:9px; padding:8px 20px; font-size:10px; cursor:pointer; transition:background 0.3s; }
+#settings-btn:hover, .setting-btn:hover, .setting-btn-modal:hover { background: rgba(255,255,255,0.3); }
+
+html, body { margin:0; padding:0; height:100%; overflow:hidden; overscroll-behavior:none; touch-action:none; }
+body.locked { position:fixed; width:100%; height:100%; overflow:hidden; }
+
+.modal { display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background: rgba(0,0,0,0.6); justify-content:center; align-items:center; z-index:1000; overflow:hidden; }
+.modal-content { background: rgba(30,30,30,0.95); border:1px solid rgba(255,255,255,0.2); border-radius:10px; padding:17px; width:80%; max-width:400px; text-align:center; color:#fff; box-shadow:0 0 20px rgba(255,255,255,0.3); z-index:1001; }
+
+input[type="text"], input[type="file"] { width:100%; padding:8px; font-size:16px; border-radius:6px; border:none; margin-bottom:10px; }
+#close-settings { margin-top:20px; background: rgba(255,255,255,0.15); border:none; color:#fff; padding:8px 16px; border-radius:6px; cursor:pointer; transition: background 0.3s; }
+#close-settings:hover { background: rgba(255,255,255,0.3); }
+
+.search-wrapper {
+  position: relative;
+  width: 100%;
+  margin: 10px 0 20px 0;
+  z-index: 1;
+}
+
+#search {
+  width: 100%;
+  padding: 8px 8px 8px 8px;
+  font-size: 16px;
+  border-radius: 6px;
+  border: 1px solid rgba(255,255,255,0.25);
+  background: rgba(255,255,255,0.12);
+  color: #fff;
+  box-sizing: border-box;
+  position: relative;
+  z-index: 2;
+}
+
+.search-icon {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>') no-repeat center center;
+  background-size: contain;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+  z-index: 1;
+}
+
+#search:focus + .search-icon {
+  opacity: 1;
+  animation: float 2s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%,100% { transform: translateY(-50%) translateY(0px); }
+  50% { transform: translateY(-50%) translateY(-4px); }
+}
+
+.item { cursor:pointer; margin:4px 0; }
+.label { margin-left:8px; color:#ccc; user-select:none; }
+.item:hover { background: rgba(255,255,255,0.1); }
+
+.eye-btn { background: none; border: none; cursor: pointer; color:#fff; padding:0; }
+.eye-btn svg { display:block; }
+.eye-btn:hover { opacity:0.8; }
+</style>
+</head>
+<body>
+
+<div id="settings-modal" class="modal">
+  <div class="modal-content">
+    <h2>Setting</h2>
+    <button id="toggle-code-visibility" class="eye-btn" title="コード表示/非表示">
+      <svg id="eye-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path id="eye-path" d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+        <circle id="pupil" cx="12" cy="12" r="3"></circle>
+        <line id="cross1" x1="6" y1="6" x2="18" y2="18" stroke="currentColor" stroke-width="2" style="display:none;"></line>
+        <line id="cross2" x1="6" y1="18" x2="18" y2="6" stroke="currentColor" stroke-width="2" style="display:none;"></line>
+      </svg>
+    </button>
+    <label><input type="checkbox" id="blur-toggle"> 背景ぼかしを無効化</label>
+    <div>
+      <label for="blur-range">背景ぼかし: <span id="blur-value">2.8</span>px</label>
+      <input type="range" id="blur-range" min="0" max="10" step="0.1" value="2.8" style="width:100%; margin-top:5px;">
+      <button id="reset-blur" class="setting-btn-modal">リセット</button>
+    </div>
+    <hr style="margin:15px 0; border-color:rgba(255,255,255,0.2);">
+    <div>
+      <label for="bg-url">コード背景画像URL:</label><br>
+      <input type="text" id="bg-url" placeholder="https://example.com/image.jpg" style="width:100%;margin-top:6px;padding:6px;border-radius:6px;border:none;">
+      <button id="apply-bg" class="setting-btn-modal">背景を変更</button>
+    </div>
+    <hr style="margin:15px 0; border-color:rgba(255,255,255,0.2);">
+    <div>
+      <label for="bg-file" class="setting-btn-modal" style="display:inline-block; cursor:pointer;">写真フォルダ選択</label>
+      <button id="reset-bg" class="setting-btn-modal">リセット</button>
+      <input type="file" id="bg-file" accept="image/*" style="display:none;">
+    </div>
+<button id="close-settings" style="margin-top:20px;">閉じる</button>
+  </div>
+</div>
+
+<div class="loading-container" id="loading">
+  <h1>︎ ︎Now Loading ︎ ︎Friend Code</h1>
+  <div class="subtitle">@nekotti0227</div>
+  <div class="status" id="status-text">Initializing memory. (1 / 50)</div>
+  <div class="progress-bar">
+    <div class="progress" id="progress-bar"></div>
+  </div>
+  <div class="hint">Please wait a few seconds...．</div>  
+  <div class="hint">You can′t change the background and blur level of the loading screen, but you can change the background and blur level of the code listing．</div>
+  <div class="hint"> ︎︎</div>
+
+  <button id="settings-btn">✦Setting</button>
+</div>
+
+<div class="code-container" id="code-list">
+  <h2>Friend Code✦</h2>
+  <div class="search-wrapper">
+  <input type="text" id="search" placeholder="search...">
+  <div class="search-icon"></div>
+</div>
+  <div id="list"></div>
+  <button id="settings-btn-code" class="setting-btn" style="margin-top:10px;">✦Setting</button>
+</div>
+
+<script>
+let current=1; const max=50;
+const statusText=document.getElementById("status-text");
+const progressBar=document.getElementById("progress-bar");
+const loadingDiv=document.getElementById("loading");
+const codeDiv=document.getElementById("code-list");
+
+function updateProgress(){
+  statusText.textContent=`Download... (${current} / ${max})`;
+  progressBar.style.width=`${(current/max)*100}%`;
+  if(current<max){ current++; setTimeout(updateProgress,30); }
+  else { loadingDiv.style.display="none"; codeDiv.style.display="block"; loadSettings(); renderList(); }
+}
+updateProgress();
+
+const rawData=` 
+・2037D8983D246DA4(プロになりたい)No.1
+・8AE77DD6F0D8872D(いっちゃん)No.2
+・D1D152DCC12E63F0(荒らしア)No.3
+・B566CC7BA8F02BB1(アさシン)No.4
+・EEEC839D3439108C(ﾎﾟｯﾌﾟ)No.5
+・7C3280444C240FA0(ゆっとぉ)No.6
+・97A43172FA150F92(ムー)No.7
+・6CAD79003113E21C(名前思いつかん)No.8
+・D8B90E14236C3EE(ミスプレ)No.9
+・A8653838A71F5F2A(あゆす)No.10
+・84EDD8EF48F6E4F6(あおみん)No.11
+・DA7051EFAB094D70(銀河)No.12
+・A5D4192CE0E89C55(しろち)No.13
+・818E15D1B87F46D4(花輸サブ)No.14
+・92F2DDC60C428903(心夜)No.15
+・2D529EFDA27789C8(73〆)No.16
+・B11E336CBBDEB9F7(ななnanaco_pechris)No.17
+・76E18166CD973BEF(ちゃばしら)No.18
+・6282908997531AFA(しろーれん)No.19
+・4F8F870804DC64AD(ががら)No.20
+・2C9D7CF30F826816(とくねむ)No.21
+・7066814278C7A317(いごぉと)No.22
+・B8D58503EC293267(くろろん:ねこるん)No.23
+・4222FB2ACA20C8E3(ホビィ)No.24
+・FC9740628C6C1C18(あかつき)No.25
+・21CD2E9517C73C72(三日月)No.26
+・5FF15A51728F7015(かいらに)No.27
+・F6976EEBE30151C4(らいるぅ)No.28
+・98424626232385AD(F㌨)No.29
+・15EDBA9A9EA13650(すき焼き)No.30
+・7A8BE4B2F0EEFA34(あーる)No.31
+・B65C299194F9FB1A(Ra〜)No.32
+・3DAC358448628F9F(グッチ)No.33
+・8E076ECB9FEF61B6(こありゃ)No.34
+・169CD6E194E6A724(つかいて;本物)No.35
+・A4742235346123FB(かいしく)No.36
+・F8B456DE19071346(よつぎ)No.37
+・11B6E63577ED0E34(もっちーず)No.38
+・6F4C20AEB5D5EB73(うゆさん)No.39
+・BADB1F66DAEF7E4B(ほつね;元てんぐ)No.40
+・C7101A14F0757FE3(ねお)No.41
+・6A35C482B7E330DC(青マスク)No.42
+・AB66E45B064402A5(きゅーしょし)No.43
+・358DC6168DEB1833(ザ　ソ　オ)No.44
+・549D7D17F5BE28F8(くますけ)No.45
+・A6E53BF02E3F5037(あぅあぅ)No.46
+・CD93908C457C2E3E(うむい)No.47
+・B51C3F7E56CA1507(えび)No.48
+・A54414BE1AFE2C40(委員長)No.49
+・197D08487AE91C16(鮫蛇)No.50
+・70929F8F0E6A14AE(チグ)No.51
+・79890884E3FD02E4(きらいちご)No.52
+・5CC1DE2E3762547(あいかろり)No.53
+・7A6F041795CBB1EB(ばなま)No.54
+・BD1573142328154B(ちぃ。)No.55
+・E72FFF0AF166E32A(てーくま)No.56
+・454CB4DFC5F35EC6(ST)No.57
+・E395EFA098FA515F(ぬし)No.58
+・303966A240FDEAB1(あま)No.59
+・869071F4BC33E49C(コケミン)No.60
+・56D01F81A4080F31(くりぃむ)No.61
+・88FE094014CE004D(16;いちろく)No.62
+・FFA905F6A67D30F9(スポンジ)No.63
+・2E84A67F653E6E3C(あいりす)No.64
+・F5E86B158CF20FD0(みーと)No.65
+・3AA321AE0728A9D9(ユニ)No.66
+・4F2A6689C60626D4(ももカル)No.67
+・3BB25347B9998D6C(スプラッシュ)No.68
+・49C5575296137EA4(ふうなのだ)No.69
+・D6DDE076724B47BF(すいすい)No.70
+・396FC3944F7F2CD3(匿名1219)No.71
+・FCF1E81035EB4AFC(うなぎ)No.72
+・8E610D9C9CF143CD(KZ)No.73
+・22DE947E0DD7CBE6(りんご)No.74
+・97568F66EA0E45F9(こなだお)No.75
+・29D879D6D390F745(ぺんにゃん)No.76
+・D79120588EEC0BBD(ブッシー武士)No.77
+・8C7E688D5F54D8D6(ゆうやch)No.78
+・51BE3F8E7A393E74(荒らしあの弟)No.79
+・245FBDDC0A0A2C6E(あかねこ)No.80
+・B2904BFE2F5C82A2(とーくん)No.81
+・4DD29AF87FA8FA0E(つかいての偽)No.82
+・36A7CEEE18001F3E(雨水)No.83
+・962D1A888E5D23BF(やみっち)No.84
+・7A6F041795CBB1EB(ばなな)No.85
+・B312E59631F61644(んばる)No.86
+・6BE54DCB138D6094(初心者;ヨコロワ)No.87
+・2B3E27B36858F937(クロウ;消)No.88
+・D70B66099A31B9D0(へたっぴ)No.89
+・67F0B54A52FCAB49(ゆたえもん)No.90
+・1C9B02EB58EF1497(れいびと)No.91
+・757C1AD08FDAABC1(どら焼き)No.92
+・E5B68CADB14A473F(きは)No.93
+・371885EBF642BF52(ラフっち;のあち)No.94
+・F151920F31134F17(ふぅせん)No.95
+・C42B1A62A61575C9(かつどん)No.96
+・BD9DC5F71A2E6944(poto)No.97
+・D6E36070D04DD703(白猫ch)No.98
+・C076A10683979C52(あみず)No.99
+・EEE81B8783CA7C02(みーと)No.100
+・7173167C174794E9(さわら)No.101
+・CC24C90F39D350A2(なーくん)No.102
+・9B090C6DDC58BB7C(くっきー)No.103
+・ED71A88C174E16D2(紅蓮)No.104
+・30AAA934EA2B0C86(Rai;抹茶..?)No.105
+・9EAE757F71071D61(あざらし;紅)No.106
+・11EDFB5637C7967A(いちご)No.107
+・A7ABBC1FC07CBD1E(はるはる)No.108
+・EFA651400F284912(おくま)No.109
+・23E4D8D97E666B06(ちょこ♧)No.110
+・73E61B30AA3439CC(ゆあんX)No.111
+・7554C464900B6931(やっちゃ;引退済み)No.112
+・93FD8187E1D143FA(かれぇぇ)No.113
+・BA4AF68121252612(えむ2)No.114
+・C869F80FF93A188D(くりねこ)No.115
+・28FEEF9A4E941C8F(Lillie)No.116
+・4357E38BFE18B09(ケイキング)No.117
+・B757D346DE12B318(最強主婦)No.118
+・EFC4944CE1299999(はるやっき)No.119
+・6E3A5A8BCBDF712E(しゅん)No.120
+・9E7045FA91A52355(ネオ)No.121
+・3BA4EA279F4E9095(な〜)No.122
+・208EB99CA0CF2769(れおだぁよ)No.123
+・CCA87B3FA523424(れおにぎり)No.124
+・897F8D8C9A734BB7(勝ちましたが何か兄)No.125
+・58394EC8254F6850(勝ちましたが何か弟)No.126
+・A6A05E24C2B70382(煙突)No.127
+・81442E324E86F4C8(はまやわら)No.128
+・711EFD0612C7C39F(警察隊〆一人狙い追放)No.129
+・235EA0CDAB0E3B5F(しゅんいなり)No.130
+・F930EB1980BB72F3 (DDD)No.131
+・1B7E9D26556E1E3D(bagun)No.132
+・E99FF400CF819097(旧おむ)No.133
+・BEA1B697F1B9F74B(濡れリリGOD)No.134
+・719FC17BEAD52D00(最強PRO覇者)No.135
+・EB55C7E8E6F033E9(なっつー)No.136
+・1420146D2A53BEF0(はるっきょ)No.137
+・D3D056D3FF6913DA(背中にのあ)No.138
+・5DCFF7ED2F272A83(じゅん)No.139
+・A76DFEBC587053AB(クロネキ)No.140
+・355C9D96943F2D46(雷斗)No.141
+・F1EBF3076A243BC1(ナキョーヤ)No.142
+・394C19CAB7253FB4(まくたch)No.143
+・F1E8CC0CF4303333(副官)No.144
+・98BBFF64DEC59A28(桜ッチ;ハロメイ)No.145
+・94E720B6FE081ADD(灯影)No.146
+・5A97F26CC50BB3C6(ラル)No.147
+・8E6DD392B4D326AC(ベッツくん)No.148
+・98A8271083CE12F6(花輪クン)No.149
+・A1CF38236168603B(寺子った)No.150
+・DD06E87C2C41238B(みつch)No.151
+・16AE98AC5624F7F3(かいら)No.152
+・E9ABF15DAB8FECE5(ぺぺろあ)No.153
+・C550FA02FA1FA578(あややん@Ryu)No.154
+・56D845234DBF4DAC(がさつ)No.155
+・EC0CC66FAA46935A(にくーーー)No.156
+・D3D056D3FF6913DA(ロゼち)No.157
+・8640F241D2837106(いちご大福)No.158
+・EE2CF6E3CEEBC2AD(みあ)No.159
+・AD083C5C194C0C34(メジェド)No.160
+・66F0835A0176D240(よる)No.161
+・40C5459F59FAFCD4(たこ猫)No.162
+・BA22FE666B6FE339(ハンバーグ)No.163
+・53CFBF4B0021449C(ゼリー)No.164
+・99BCDFAEE6FB504A(Kagu)No.165
+・6C57D8C8568946BE(ケンティー;消)No.166
+・DE951476F307EFDF(おさかな)No.167
+・3D75201DDDF372AB(いおらる)No.168
+・9BE3A0A7413AF785(栗あん)No.169
+・4976FF6C1B5BB65F(ゆう)No.170
+・E79DBBF4CFCCD48C(ははは)No.171
+・8A8A208C756AF395(えりーと)No.172
+・95C2E891AC6065C(バナナ@Ryu)No.173
+・D78CDF3C963A1D3F(ﾐｽﾞｯﾁ;購入)No.174
+・D802E044B0D1B0AF(ﾐｽﾞｯﾁ;元)No.175
+・451C5FD2951D63DA(もあれ)No.176
+・812030CDE8144E53(プルミキ)No.177
+・9C0F80EB12710A8E(槍魔王)No.178
+・BA7510357B5E9715(りあす)No.179
+・E5344BF1CDB618F8(メルカリオ)No.180
+・ECF81082BDCD4E3(らふすいか)No.181
+・205ABFA512A2D4E0(いおらるさぶ;仮)No.182
+・C8A17535ABABEA4A(RZS/らむね)No.183
+・AF1B200F3D0AE73C(かりっち)No.184
+・BE58F3F38B094499(揚げポテ)No.185
+・3135CD98F2AAFAF2(るれん)No.186
+・FC2DFD50DA471E89(あるち)No.187
+・49F496EE8E85B868(みこち)No.188
+・7E330E5F824085BC(;不明)No.189
+・366CDF8EE30CA8A5(ミズッチ)No.190
+・B5E020136CB3362D(こねこね)No.191
+・F8FFF880EE133A1E(はむち;よーだ)No.192
+・BBD14ABD38FE634F(桜レモン)No.193
+・3DD97A1466E32666(ぜり丸)No.194
+・7E4B3B3AE9E690B7(きばつ)No.195
+・8549F546ED79ACA2(ちゃろみー)No.196
+・9C592230B0A06C3B(かいらる)No.197
+・8E1976E10F0799E9(サブ垢)No.198
+・86050046C932EB98(ちゃn)No.199
+・D9366D959362D2CC(ふぶき)No.200
+・7E26F3AC7ADEB7E2(ほうれん)No.201
+・13D603C57814882F(えとてぃー)No.202
+・9DCF30C5E513D7F8(ちこりーた)No.203
+・41A35930DBF9B0F9(羊大福)No.204
+・CE72872B6CEE577A(猫なのだ)No.205
+・C13367FEE453EA55(らすっち)No.206
+・DAA20290E1D51D12(. ;大夢)No.207
+・BFFCB5A2FE29CA76(ちょこ)No.208
+・384F0F6359572092(えーる)No.209
+・CFC4F86A1F765A69(あーぁる;現在不明)No.210
+・A8F58ADC2EFCC1F7(Yuiと)No.211
+・2F6C57C906B7308A(ふとん)No.212
+・817C977F148E841C(プププchannel)No.213
+・2BB2B18CBEC54424(うまり)No.214
+・A306C2AAF1673753(たんす)No.215
+・F7C60C35F6B0B985(ユエ.)No.216
+・E11AF300059FD983(皇帝ペンギン;くまくま)No.217
+・33CD46B465C5ED59(すー。)No.218
+・9067448AE89432C7(ガチ脱獄ch)No.219
+・F6897AFA02289C4B(夜空chなぎ)No.220
+・366CDF8EE30CA8A5(ミズッチ)No.221
+・326AD029772E184A(ほわほわ)No.222
+・AF3D69D86EE79EA1(ふわくん)No.223
+・9398A8908ABD9002(桜もち)No.224
+・888CB702FFE6C0E1(闇雲。)No.225
+・F77930B3C12D86DC(里原)No.226
+・CB1A035F281097B(サンダーズけん)No.227
+・371DB1DC9FA239B9(しの。)No.228
+・A87F1400BD089D60(しろ)No.229
+・C530B46D5F0FBAF3(ササスケ)No.230
+・166A7DDDD9E6E9B3(全楽/こけみ)No.231
+・78A548730A54068C(ぜろいち)No.232
+・305C28D4332D9792(アコヨタ)No.233
+・A9D665AD0888312(はーにゃん)No.234
+・D7D478A690FDB40C(くう)No.235
+・D9590FF0EFE109F(れもん)No.236
+・5D171CD0F4639FD8(MG/ゆう)No.237
+・F458E9236B3E277A(やあ。)No.238
+・1F30B49AF6388F64(emerld@Ryu)No.239
+・A1682897A8C5327C(ぽん酢)No.240
+・AA96EB24B5604821(みかん)No.241
+・A04437187455A59D(豆強。)No.242
+・1527807D398500B8 (pensan)No.243
+・316F6D4EED1A7351(Bananaフレあああ)No.244
+・4FC01518D7F74FE5(パパら)No.245
+・73BBFFCD793CADD0(ハム族ぷよ)No.246
+・1D36128E67DCC11C(タテキャット)No.247
+・D9590FF0EFE109F(れもん)No.248
+・7DE0B78B4C23A849(ソメ)No.249
+・EC85A6873F747AFF(ときちゃん)No.250
+・3F3CAD44F4CE8288(高校コケない)No.251
+・C06F4D5F0AF8013F(最弱消しゴム)No.252
+・6777C439E44658C6(どんねこ)No.253
+・96F3CC4EF72B4D9F(Hell)No.254
+・223E69AF3171299(かぼちゃ)No.255
+・BC6E100D9969381B(ぴえん)No.256
+・36956AAE84241BF(鬼狼)No.257
+・A16BA62934681997(じる)No.258
+・169CAB1298234850(66;)No.259
+・9D385C3563E65344(かふぇ)No.260
+・C82378B82CFC4CBE(aso)No.261
+・50DE37F50F0D3527(まさと)No.262
+・64F40F2424D0A12B(リンネ)No.263
+・1422675E214E802D(満月)No.264
+・1BC1D10AFFA464AB(まぼどふ)No.265
+・5FC7982339755481(LAME)No.266
+・7BC20893EC645113(ひよーれん)No.267
+・C16A84C5D87DD70A(るあ)No.268
+・5208A83C82C83909(ひろだよーん)No.269
+・731BB796B390693(かたん)No.270
+・43431B4884CA0732(こはく;仮)No.271
+・2CC62DC4CDA83C9C(ぺーこ)No.272
+・33F733F40A759644(かいーれん)No.273
+・9983CD7762AD0101(暖流)No.274
+・7D63055FBCC885D(よつぎさぶ)No.275
+・F0BF364B55BE0C60(ミヅハとネコの愛好家)No.276
+・84B01C74446FC4A6(綾乃;消)No.277
+・EFFC0DFFD53C02A5(かめスラ)No.278
+・64DDA20B59B0F7BF(モチマロン)No.279
+・2312648DB0303825(いずみ)No.280
+・CD646B6EA22F7597(煽り野良バトパカルロ)No.281
+・345A4A59E7CAC588(あん君)No.282
+・25D145E4A390C2BF(星那)No.283
+・9B44506A921A8FE8(えむ)No.284
+・DB5118505C205FFC(night/R君)No.285
+・532F056ED14366FC(よろしく♡)No.286
+・19957DB7A50F104F(サクリア)No.287
+・2B2EC3117316F793(ぽえ族2/大戦犯しう)No.288
+・64253F0E8933844B(だいご)No.289
+・159ACA39639635B6(タイッチのサブ)No.290
+・75203582A12F900A(始めたて)No.291
+・60328F9565C31FC6(KS@裏世界使い)No.292
+・FA41BA75EF9CBC17(ks;あすか)No.293
+・8D4BBC5F0FD92B07(すたーる)No.294
+・63B403D3DD2BBB9F(ハム族リーダー;はむ)No.295
+・1580EBE67A30DAF(おが)No.296
+・D1897AAD4EA8720B(がるぁー;ガマ名言bot)No.297
+・ADAACC2D10020D4E(ひよこ)No.298
+・375DCCFD34F5D7E0(あかさたな)No.299
+・515874CF6262C946(木村部長誘拐する)No.300
+・D64D5C090F1970E1(シマエナガ)No.301
+・8102AACA26C6D5E6(ごーやん)No.302
+・133410FBDD19C315(いちごぜりぃ)No.303
+・306A839A74682D3E(あいちゅ)No.304
+・37F79C5783EE0DF7(たこるん)No.305
+・4CDD5CB3BCD09946(雪女)No.306
+・9CABBA345A7B7839(ずん)No.307
+・2C12E3ED673513B3(幽;桜ミヅハ)No.308
+・CCEF95E2A8AA8D89(らす)No.309
+・55BE528A328ABB75(サメラス)No.310
+・9E1DFC402B402CDD(みずっち)No.311
+・10962685F5D39BB(フラン)No.312
+・963D28BB9B7A27DE(ぴよまる)No.313
+・F2ED16051BAF3D67(たこ猫;船長)No.314
+・3D71622C3298316(ねこりん)No.315
+・1E91DF719F8F0956(おとも)No.316
+・726E9A643B65295A(ヨモギ)No.317
+・6EF13DFCE73A93F2(サブ;不明)No.318
+・ 221EDF78A86BC6FD(不明)No.319
+・91F748207AAE296B(はるち)No.320
+・44FA5DBE91007768(公式じゃぱぱ)No.321
+・654488429729D207(大夢2)No.322
+・1EB82DD30B006A2A(くれあ)No.323
+・73CC26A7F54CB0E8(わんにっく)No.324
+・48ECFFEB9C7047F5(はのん)No.325
+・BBBCD1557A687C9D(あああ)No.326
+・D449538D28F520F9(レオンフレ)No.327
+・A4D013EE8EDD8F63(カイトプロ)No.328
+・446E8970C32C4A13(最強の少年小6)No.329
+・42984E346B15C5D8(ニャンタミラ配信者)No.330
+・B5754DDB143AF898(卵ああああ)No.331
+・3AED944D382D33E1(のあさんを愛する者)No.332
+・CD2A0D5ECFECAB1F(GSK元たくあん)No.333
+・4474C19EA005F656(ラムネソーダch)No.334
+・35822244F74AFB77(タイッチ$抹茶)No.335
+・5D171CD0F4639FD8(ぬりすぺ)No.336
+・316C3908AA2B74F7(AZY/月；白猫)No.337
+・990CE23C67D8FB0C(音乃巴チノ)No.338
+・6C46A7E296DD307F(あるふぁ9/23)No.339
+・FF71170A0C7D151C(夜鳴き)No.340
+・EF2EE69F308EA59C(ねむいーミラティブ)No.341
+・67402B36F1987180(ゆんふぁ)No.342
+・EE6137C3FF7183A2(現ゆうとみく)No.343
+・C1AFDBEEDB07769B(セクハラカルロ)No.344
+・9B331D99998CA19A(かぼち)No.345
+・D78DD2251D36EB5B(たこるん現)No.346
+・1B8C7DBBD5102B72(2年4組)No.347
+・5190A1BE2D1D10E8(ちゃろ)No.348
+・8D922AD655593D63(ガチバ壁上のあMG#)No.349
+・4BE13271DA5BE6F0(ガチバ壁上雨プティ#)No.350
+・8600EE4ABA55BAD3(まじれす)No.351
+・79F3FD8A0D7008A6(マヨ〆グリーン推し)No.352
+・941088A4C54B56DB(にゃあ@Ryu)No.353
+・4660E97923F1A4BD(かにかに)No.354
+・E89D010924037749(しゅまいりゅ偽)No.355
+・6D3CC30FB37DECF8(おむ)No.356
+・66B841D08042FA64(のあch)No.357
+・5A6A5CE4C16337C2(オトファザコw)No.358
+・207254189DA1BD1D(やめてぇぇ)No.359
+・B14A21036A5B0327(9.7)No.360
+・22713AE5AFC96386(匿名L)No.361
+・60211745D5B9ADF6(暴言監獄勢)No.362
+・FD57B08EBEDC26DA(元えんび)No.363
+・1626207723A7C02D(煽り豆丸負け)No.364
+・DBC7FFDBB956B239(シャルル)No.365
+・481B25F52D3BACEA(受信失敗)No.366
+・84FF0E740A765C27(固定緑カイム)No.367
+・F2B1671635726A1C(わんわん)No.368
+・5A6A5CE4C16337C2(弱者2位以下)No.369
+・310756F90FD3CD9B(無敵ガチバ)No.370
+・D870F7CF4B267200(誹謗中傷)No.371
+・432F7CFB8EDC872B(煽り厨はバカ)No.372
+・BA6B557234A0301C(旧あるふぁ)No.373
+・7AC35061B8E5BF4D(まけんし)No.374
+・32B79844337FB045(煽って逃げる雑魚)No.375
+・606677C018D842AF(Sz;引退済み)No.376
+・8E8623417B12E0AC(PEG;実況)No.377
+・F7C11207A58E4C08(とまち)No.378
+・EC8684FA8CA2C50D(ふゆ〜れん)No.379
+・BBB498D50D207699(フレイム)No.380
+・AD1C0ECB9EF78122(旧フブ丸)No.381
+・26FF3A202C2055D6(ミラくん)No.382
+・A422AFB6D35578E4(負け誹謗中傷)No.383
+・18E4D0CC49656243(負け誹謗中傷の共犯)No.384
+・DDOD148D75B73BBD(好きは世界を救う)No.385
+・E89D010924037749(挑発地団駄厨)No.386
+・68F6F4486AAFD0E(Flower)No.387
+・E43D065D31D42AA7(シャルルサブ)No.388
+・CBD0B8C2A6B4F8E1(ジョルル)No.389
+・F04076C96C3DAC17(障害グリーン)No.390
+・5C15651EE4954E91(白銀の紳士)No.391
+・7E93955ACACEB6B(猛者太陽)No.392
+・881019C6861E2771(ゆうとミク)No.393
+・8808F695B506D33(無課金/ひよこ)No.394
+・3D5C4026B6309D2C(裏世界イスオリ)No.395
+・B99FF5E5AC03A718(野良煽り巫女)No.396
+・3121C3C8E7500F8B(無敵バグ使って負け)No.397
+・FBE9E282286C19E4(裏世界チョコ)No.398
+・2EEF0D258CDE3C07(旧フブ丸)No.399
+・E183D13476CF6779(%チーミング)No.400
+・F746D84C7962BB76(%チーミング)No.401
+・E8EF2160CC771880(R指定)No.402
+・FE21CF00CEBEBF0A(煽り鬼神ファン)No.403
+・ B1437D88F383F406(野良周年ミヅハ乱用)No.404
+・194AF53F1FFB6896(煽り)No.405
+・2C5DE7D1E93415DA(パコ)No.406
+・2CC55D4498039D6B(ふゆもち)No.407
+・2CA48D16642DB56C(ガチバトル無敵バグ)No.408
+・1A8B714068A2F08D(裏世界で終盤負け)No.409
+・5F4F132C6FA39D24(回線切り虹熊;ゆる?)No.410
+・3EB3248B7241ABB7(アリナ)No.411
+・28DA80BE27FA6011(RKS/リズネコ)No.412
+・F1936CB6EF0FF3E9(けんちゃん)No.413
+・83B507E4DD472714(はや太郎)No.414
+・5F940253DC0933CA(ゆーたch)No.415
+・28FFD3518AD7E244(6c㌘)No.416
+・766672D51717AD74(何かも)No.417
+・4DEC27010DOF0507(すしまき)No.418
+・E2B807F6F5FAC9D4(トリさ;空白？)No.419
+・2A038F3134C79A54(ほつね;現)No.420
+・FC6A8FC0B6207A32(らいっち)No.421
+・48BB0E25AA43013D(てぁ)No.422
+・E2B807F6F5FAC9D4(空白;周年ミヅハ)No.423
+・FCA3DC6CA70CA7CA(TikTok配信者龍)No.424
+・A3CFEFF19F4AC810(れふと)No.425
+・278D57ACD0F084EA(♬野口さん♬999♬)No.426
+・DA934537C7A2A1C7(しゃめくん)No.427
+・C1758165789A8222(霊愛)No.428
+・CB8B82EB360FD45(もぶぬし)No.429
+・F6A4EA804A8FD873(バナナ！粉バナナ！)No.430
+・4CBF17A964C176C7(かえる垢フレ;煽り失望)No.431
+・329BF4562D51AE1A(あああ)No.432
+・5106349AFC2626C2(たけじい)No.433
+・2E013952F7100F9(みんなよりよわいよ)No.434
+・939D8954097B9DE9(れいい)No.435
+・2F37DDF89D9E7D69(槍魔王;サブのサブ)No.436
+・DA0A48E5349E8FD5(コアラ)No.437
+・A6C4813F958DCFC1(レイン)No.438
+・93F1D60C454EC293(えんび)No.439
+・71879DAB48D8C37E(桜の大魔王はなきち)No.440
+・4793CF82DB0DBF91(ときちゃん)No.441
+・2847118E23FD046C(せがるお)No.442
+・CC1C8FDC464D261B(^^♡@Ryu)No.443
+・D6329470E0444CE8(あかのま)No.444
+・3F68797F73C2288F(わかめ)No.445
+・4AADD04C9C32FA1B(卵焼き)No.446
+・D4E5FE51A33DADA9(えーむ)No.447
+・1B5F2F31D9F2FE66(ケンティー)No.448
+・9E7D648316A9AC8(しゃめサブ)No.449
+・EF6FB130F0BEF86E(あかつきPRO)No.450
+・65C0C8ACA91A7799(カスロカジュ)No.451
+・E78F99906F1F70BF(熊)No.452
+・2AC55E78400914B8(ハム族はむ;現)No.453
+・20707BA8194F4534(鬼神ch)No.454
+・51E7628A3E3BE61E(そぼろ丼の脱プロ実況)No.455
+・59C0C2595E6144A6(かぐら)No.456
+・B5DCA9D01AF871(Kou)No.457
+・2545C9BCB375A6D3(チャンネル〆神)No.458
+・93C779334CFDF29B(永遠とあ)No.459
+・421F30019475CFFD(弱者〆初心者)No.460
+・CBF6558A1F48BA99(ひよ)No.461
+・501B560FE45662F9(青マスクサブ)No.462
+・627A9FE1BD4ABE34(Polar)No.463
+・95C0D5911C4E5063(アラン)No.464
+`;
+const items=rawData.trim().split('\n').map(line=>{
+  const match=line.match(/・([A-F0-9]+)\((.+)\)No.(\d+)/);
+  if(match) return {code:match[1], label:match[2], number:parseInt(match[3],10)};
+  return null;
+}).filter(Boolean);
+
+const list=document.getElementById("list");
+const searchInput=document.getElementById("search");
+
+const modal=document.getElementById("settings-modal");
+const settingsBtn=document.getElementById("settings-btn");
+const closeSettings=document.getElementById("close-settings");
+const settingsBtnCode=document.getElementById("settings-btn-code");
+
+settingsBtn.addEventListener("click", ()=>{ modal.style.display="flex"; document.body.classList.add("locked"); });
+settingsBtnCode.addEventListener("click", ()=>{ modal.style.display="flex"; document.body.classList.add("locked"); });
+closeSettings.addEventListener("click", ()=>{ modal.style.display="none"; document.body.classList.remove("locked"); });
+
+const blurToggle = document.getElementById("blur-toggle");
+const blurRange = document.getElementById("blur-range");
+const blurValueLabel = document.getElementById("blur-value");
+const bgInput = document.getElementById("bg-url");
+const applyBg = document.getElementById("apply-bg");
+const resetBg = document.getElementById("reset-bg");
+const fileInput = document.getElementById("bg-file");
+const SETTINGS_KEY="friendcode_settings_v3";
+
+const DEFAULT_BG="https://pbs.twimg.com/media/G5pMarPacAA5ag6?format=jpg&name=large";
+const DEFAULT_SETTINGS={ blurDisabled:false, backgroundURL:DEFAULT_BG, codeVisible:true, blurAmount:2.8 };
+
+function getCurrentSettings(){
+  const saved=localStorage.getItem(SETTINGS_KEY);
+  let base=saved?JSON.parse(saved):DEFAULT_SETTINGS;
+  return { blurDisabled:blurToggle.checked, backgroundURL:base.backgroundURL||DEFAULT_BG, blurAmount: blurRange.value || 2.8, codeVisible: base.codeVisible!==undefined?base.codeVisible:true };
+}
+
+function applySettings(data){
+  document.body.style.setProperty("--blur", data.blurDisabled ? "0px" : data.blurAmount+"px");
+  document.body.style.backgroundImage = `url("${data.backgroundURL}")`;
+}
+
+function saveSettings(data){ localStorage.setItem(SETTINGS_KEY, JSON.stringify(data)); }
+
+function loadSettings(){
+  const saved=localStorage.getItem(SETTINGS_KEY);
+  let data=DEFAULT_SETTINGS;
+  if(saved){ try{data={...DEFAULT_SETTINGS,...JSON.parse(saved)}}catch(e){console.warn(e);} }
+  blurToggle.checked=data.blurDisabled;
+  blurRange.value=data.blurAmount;
+  blurValueLabel.textContent=data.blurAmount;
+  bgInput.value=data.backgroundURL.startsWith("data:")?"":data.backgroundURL;
+  listVisible = data.codeVisible;
+  applySettings(data);
+  renderList();
+  updateEyeIcon();
+}
+
+const toggleCodeBtn=document.getElementById("toggle-code-visibility");
+const pupil=document.getElementById("pupil");
+const cross1=document.getElementById("cross1");
+const cross2=document.getElementById("cross2");
+
+function updateEyeIcon(){
+  pupil.style.display=listVisible?"block":"none";
+  cross1.style.display=listVisible?"none":"block";
+  cross2.style.display=listVisible?"none":"block";
+}
+
+toggleCodeBtn.addEventListener("click", ()=>{
+  listVisible=!listVisible;
+  renderList(searchInput.value.trim());
+  const settings=getCurrentSettings();
+  saveSettings({...settings, codeVisible:listVisible});
+  updateEyeIcon();
+});
+
+blurToggle.addEventListener("change", ()=>{
+  const settings=getCurrentSettings();
+  const newData={...settings, blurDisabled:blurToggle.checked};
+  applySettings(newData); saveSettings(newData);
+});
+blurRange.addEventListener("input", ()=>{
+  blurValueLabel.textContent=blurRange.value;
+  const settings=getCurrentSettings();
+  const newData={...settings, blurAmount:blurRange.value};
+  applySettings(newData); saveSettings(newData);
+});
+document.getElementById("reset-blur").addEventListener("click", ()=>{
+  blurRange.value="2.8"; blurValueLabel.textContent="2.8"; blurToggle.checked=false;
+  const settings=getCurrentSettings();
+  const newData={...settings, blurAmount:2.8, blurDisabled:false};
+  applySettings(newData); saveSettings(newData);
+});
+applyBg.addEventListener("click", ()=>{
+  const url=bgInput.value.trim();
+  if(!url) return alert("URLを入力してください。");
+  const settings=getCurrentSettings();
+  const newData={...settings, backgroundURL:url};
+  applySettings(newData); saveSettings(newData);
+  alert("背景を変更しました。");
+});
+fileInput.addEventListener("change",(e)=>{
+  const file=e.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=()=>{ 
+    const settings=getCurrentSettings();
+    const newData={...settings, backgroundURL:reader.result};
+    applySettings(newData); saveSettings(newData); 
+    alert("背景を変更しました（ローカル画像）");
+  };
+  reader.readAsDataURL(file);
+});
+resetBg.addEventListener("click", ()=>{
+  const settings=getCurrentSettings();
+  const newData={...settings, backgroundURL:DEFAULT_BG, blurDisabled:false, blurAmount:2.8};
+  blurToggle.checked=false; blurRange.value=2.8; blurValueLabel.textContent="2.8"; 
+  applySettings(newData); saveSettings(newData);
+  alert("背景をリセットしました。");
+});
+
+function renderList(filter = '') {
+  list.innerHTML = '';
+  const filteredItems = items.filter(item =>
+    item.code.includes(filter) ||
+    item.number.toString().includes(filter) ||
+    item.label.includes(filter)
+  );
+
+  filteredItems.forEach(item => {
+    const div = document.createElement("div");
+    div.className = "item";
+    const displayCode = listVisible ? item.code : '*'.repeat(item.code.length);
+    div.innerHTML = `<strong>${displayCode}</strong><span class="label"> (${item.label} No.${item.number})</span>`;
+    div.onclick = () => {
+      navigator.clipboard.writeText(item.code)
+        .then(() => { alert(item.code + " をコピーしました"); });
+    };
+    list.appendChild(div);
+  });
+}
+
+searchInput.addEventListener('input',()=>{ renderList(searchInput.value.trim()); });
+let scrollPosition = 0;
+
+function lockBody() {
+  scrollPosition = window.scrollY;
+  document.body.style.top = `-${scrollPosition}px`;
+  document.body.classList.add("locked");
+}
+
+function unlockBody() {
+  document.body.classList.remove("locked");
+  document.body.style.top = "";
+  window.scrollTo(0, scrollPosition);
+}
+
+settingsBtn.addEventListener("click", ()=>{ 
+  modal.style.display="flex";
+  lockBody();
+});
+settingsBtnCode.addEventListener("click", ()=>{ 
+  modal.style.display="flex";
+  lockBody();
+});
+
+closeSettings.addEventListener("click", ()=>{ 
+  modal.style.display="none";
+  unlockBody();
+});
+
+
+</script>
+
+</body>
+</html>
